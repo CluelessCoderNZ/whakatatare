@@ -130,7 +130,7 @@ impl<Input, Output, ExampleInput> Problem<Input, Output, ExampleInput>
 
 impl<Input, Output, ExampleInput> Problem<Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
     ExampleInput: Clone + Debug + Sync + Send,
     Output: Clone + PartialEq + Debug + Sync + Send + 'static
 {

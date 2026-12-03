@@ -6,7 +6,7 @@ use crate::ui::message::AppMessage;
 use crate::ui::message::select::SelectMessage;
 use ratatui::widgets::{ListState, ScrollbarState};
 use runner::RunnerState;
-use std::fmt::Debug;
+use std::fmt::{Debug, Display};
 use std::rc::Rc;
 use std::thread::JoinHandle;
 use std::time::Instant;
@@ -48,7 +48,7 @@ pub struct AppState<
 
 impl<'a, Input, Output, ExampleInput> AppState<'a, Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
     ExampleInput: Clone + Debug + Sync + Send,
     Output: Clone + PartialEq + Debug + Sync + Send + 'static
 {

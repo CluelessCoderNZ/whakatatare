@@ -4,7 +4,7 @@ use crossterm::event::Event;
 use message::AppMessage;
 use ratatui::DefaultTerminal;
 use ratatui::prelude::Widget;
-use std::fmt::Debug;
+use std::fmt::{Debug, Display};
 use std::time::Duration;
 
 mod message;
@@ -25,7 +25,7 @@ pub struct Application<
 
 impl<'a, Input, Output, ExampleInput> Application<'a, Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
     ExampleInput: Clone + Debug + Sync + Send,
     Output: Clone + PartialEq + Debug  + Sync + Send + 'static
 {

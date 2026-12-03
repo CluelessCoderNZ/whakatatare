@@ -11,7 +11,7 @@ use ratatui::layout::{Alignment, Constraint, Layout, Margin, Rect, Spacing};
 use ratatui::prelude::{Line, Span, Style, Text, Widget};
 use ratatui::symbols::merge::MergeStrategy;
 use ratatui::widgets::{Block, Clear, List, ListDirection, ListItem, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState, Tabs};
-use std::fmt::Debug;
+use std::fmt::{Debug, Display};
 use std::ops::RangeInclusive;
 use ratatui::style::{Color, Modifier};
 use strum::IntoEnumIterator;
@@ -214,7 +214,7 @@ impl FieldData {
 
 impl<'a, Input, Output, ExampleInput> AppState<'a, Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
     ExampleInput: Clone + Debug + Sync + Send,
     Output: Clone + PartialEq + Debug + Sync + Send + 'static
 {
@@ -380,7 +380,7 @@ where
             return;
         }
     
-        let example_input= format!("{:?}", example.unwrap());
+        let example_input= format!("{:#?}", example.unwrap());
         Self::numbered_text_area(frame, area, example_input, &mut self.scroll_input);
     }
     
@@ -398,7 +398,7 @@ where
     
         match input_result {
             Ok(input) => {
-                let input_text = format!("{:?}", input);
+                let input_text = format!("{}", input);
                 Self::numbered_text_area(frame, area, input_text, &mut self.scroll_parser);
             }
             Err(error) => {
