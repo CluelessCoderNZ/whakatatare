@@ -24,6 +24,7 @@ impl<T: LineInputParser> InputParser for T {
     }
 }
 
+#[derive(Default)]
 pub struct SimpleLineInputParser<T>
 where
     T: FromStr,

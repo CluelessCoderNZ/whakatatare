@@ -18,6 +18,8 @@ pub trait InputParser {
     fn parse_input(&self, input: &str) -> anyhow::Result<Self::Output>;
 }
 
+
+#[derive(Default)]
 pub struct SimpleInputParser<T>
 where
     T: FromStr,
