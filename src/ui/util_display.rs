@@ -3,7 +3,7 @@ use ratatui::prelude::{Line, Span, Style};
 use ratatui::widgets::ListItem;
 use std::fmt::Debug;
 
-impl<'a, In: Debug, Out: Debug> Into<ListItem<'a>> for &NamedExample<In, Out> {
+impl<'a, In, Out: Debug> Into<ListItem<'a>> for &NamedExample<In, Out> {
     fn into(self) -> ListItem<'a> {
         match &self.example {
             Example::Unknown { .. }

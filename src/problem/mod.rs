@@ -130,8 +130,8 @@ impl<Input, Output, ExampleInput> Problem<Input, Output, ExampleInput>
 
 impl<Input, Output, ExampleInput> Problem<Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
-    ExampleInput: Clone + Debug + Sync + Send,
+    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    ExampleInput: Clone + Display + Sync + Send,
     Output: Clone + PartialEq + Debug + Sync + Send + 'static
 {
     pub fn new<N: ToString>(name: N) -> Self {

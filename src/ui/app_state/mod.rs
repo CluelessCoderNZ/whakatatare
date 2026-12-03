@@ -48,8 +48,8 @@ pub struct AppState<
 
 impl<'a, Input, Output, ExampleInput> AppState<'a, Input, Output, ExampleInput>
 where
-    Input: Clone + TryFrom<ExampleInput> + Display + Sync + Send + 'static,
-    ExampleInput: Clone + Debug + Sync + Send,
+    Input: Clone + TryFrom<ExampleInput> + Debug + Sync + Send + 'static,
+    ExampleInput: Clone + Display + Sync + Send,
     Output: Clone + PartialEq + Debug + Sync + Send + 'static
 {
     pub(crate) fn new(problem: &'a Problem<Input, Output, ExampleInput>) -> Self {
