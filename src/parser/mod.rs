@@ -19,24 +19,26 @@ pub trait InputParser {
 }
 
 
-#[derive(Default)]
 pub struct SimpleInputParser<T>
-where
-    T: FromStr,
-    T::Err: std::error::Error + Send + Sync + 'static
+where T: FromStr
 {
     _element: PhantomData<T>
 }
 
+impl<T: FromStr> Default for SimpleInputParser<T> {
+    fn default() -> Self {
+        Self { _element: PhantomData }
+    }
+}
+
 impl<T> InputParser for SimpleInputParser<T>
 where
-    T: FromStr + Debug,
-    T::Err: std::error::Error + Send + Sync + 'static
+    T: FromStr + Debug
 {
     type Output = T;
 
     fn parse_input(&self, input: &str) -> anyhow::Result<Self::Output> {
-        T::from_str(input).context("Failed to parse input")
+        T::from_str(input).ok().context("Failed to parse input")
     }
 }
 

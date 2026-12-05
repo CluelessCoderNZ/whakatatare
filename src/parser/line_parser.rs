@@ -24,23 +24,26 @@ impl<T: LineInputParser> InputParser for T {
     }
 }
 
-#[derive(Default)]
 pub struct SimpleLineInputParser<T>
 where
-    T: FromStr,
-    T::Err: std::error::Error + Send + Sync + 'static
+    T: FromStr
 {
     _element: PhantomData<T>
 }
 
+impl<T: FromStr> Default for SimpleLineInputParser<T> {
+    fn default() -> Self {
+        Self { _element: PhantomData }
+    }
+}
+
 impl<T> LineInputParser for SimpleLineInputParser<T>
 where
-    T: FromStr + Debug,
-    T::Err: std::error::Error + Send + Sync + 'static
+    T: FromStr + Debug
 {
     type LineOutput = T;
 
     fn parse_line(&self, line: &str) -> anyhow::Result<Self::LineOutput> {
-        T::from_str(line).context("Failed to parse line")
+        T::from_str(line).ok().context("Failed to parse line")
     }
 }

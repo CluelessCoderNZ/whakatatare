@@ -26,14 +26,13 @@ impl Default for DelimitedCollectionParser<String> {
 
 impl<T> LineInputParser for DelimitedCollectionParser<T>
 where
-    T: FromStr + Debug,
-    T::Err: std::error::Error + Send + Sync + 'static
+    T: FromStr + Debug
 {
     type LineOutput = Vec<T>;
 
     fn parse_line(&self, line: &str) -> anyhow::Result<Self::LineOutput> {
         line.split(self.delimiter).map(
-            |token| T::from_str(token).context(format!("Failed to parse CSV token '{}'", token))
+            |token| T::from_str(token).ok().context(format!("Failed to parse CSV token '{}'", token))
         ).collect()
     }
 }
