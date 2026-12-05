@@ -1,4 +1,5 @@
 use std::any::type_name;
+use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::fmt::{Debug, Display};
 use std::ops::Add;
@@ -281,29 +282,47 @@ impl<T: Display> Display for Grid2D<T> {
     }
 }
 
-impl<T: Display> Grid2D<T> {
-    pub fn highlight(
-        &self,
-        points: Vec<(Point2D, char)>,
-    ) {
-        for y in 0..self.height {
-            for x in 0..self.width {
+struct Grid2DHighlight<'a, T> {
+    grid: &'a Grid2D<T>,
+    pub highlights: HashMap<Point2D, String>,
+}
+
+impl<'a, T> Grid2DHighlight<'a, T> {
+    pub fn new(grid: &'a Grid2D<T>) -> Self {
+        Self {
+            grid,
+            highlights: HashMap::new(),
+        }
+    }
+}
+
+impl<'a, T: Display> Display for Grid2DHighlight<'a, T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for y in 0..self.grid.height {
+            for x in 0..self.grid.width {
                 let point = Point2D::new(x, y);
-                let element = self.get(point).unwrap();
+                let element = self.grid.get(point).unwrap();
 
-                let highlight = points.iter()
-                    .filter(|(p, _)| point == *p)
-                    .next();
-
-                if let Some((_, highlight_chr)) = highlight {
-                    print!("{highlight_chr}");
+                if let Some(display) = self.highlights.get(&point) {
+                    write!(f, "{display}")?;
                 } else {
-                    print!("{element}");
+                    write!(f, "{element}")?;
                 }
             }
 
-            println!();
+            writeln!(f)?;
         }
+
+        Ok(())
+    }
+}
+
+impl<T: Display> Grid2D<T> {
+    pub fn highlight(
+        &self,
+        points: Vec<(Point2D, String)>,
+    ) {
+
     }
 }
 
