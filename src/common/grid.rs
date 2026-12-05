@@ -282,7 +282,7 @@ impl<T: Display> Display for Grid2D<T> {
     }
 }
 
-struct Grid2DHighlight<'a, T> {
+pub struct Grid2DHighlight<'a, T> {
     grid: &'a Grid2D<T>,
     pub highlights: HashMap<Point2D, String>,
 }
