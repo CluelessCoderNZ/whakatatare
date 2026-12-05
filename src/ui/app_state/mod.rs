@@ -68,7 +68,7 @@ where
             scroll_input: (ScrollbarState::default(), ScrollbarState::default()),
             scroll_parser: (ScrollbarState::default(), ScrollbarState::default()),
             scroll_canvas: (ScrollbarState::default(), ScrollbarState::default()),
-            diff_visual: DiffStrategy::ShowPast(1)
+            diff_visual: DiffStrategy::None
         }
     }
 
