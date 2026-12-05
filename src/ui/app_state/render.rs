@@ -174,9 +174,9 @@ impl DiffStrategy {
     }
 }
 
-struct FieldData {}
+struct ExternalTextData {}
 
-impl FieldData {
+impl ExternalTextData {
     fn parse(data: &str) -> Text<'_> {
         ansi_to_tui::IntoText::into_text(&data).unwrap_or(Text::from(data))
     }
@@ -509,7 +509,7 @@ where
         let render_type = self.list_state_history_data
             .selected()
             .and_then(|n| log.get_value_record(&field, n))
-            .map(|record| FieldDataShape::measure_rect(&FieldData::parse(record)));
+            .map(|record| FieldDataShape::measure_rect(&ExternalTextData::parse(record)));
 
         let record_range = 0..=record_count.saturating_sub(1);
         let display_area = self.main_view_history_data_select(frame, record_range, area);
@@ -538,7 +538,7 @@ where
 
         let centered_item = log
             .get_value_record(&field, centered_index)
-            .map(FieldData::parse)
+            .map(ExternalTextData::parse)
             .map(|text| text.style(Style::default().white()));
 
         let (above_area, centered_area, below_area) = {
@@ -559,9 +559,9 @@ where
         let next_items = ((centered_index+1)..record_count)
             .filter_map(|i| log.get_value_record(&field, i));
 
-        let previous_items = FieldData::collect_height(previous_items, above_area.height as usize, true)
+        let previous_items = ExternalTextData::collect_height(previous_items, above_area.height as usize, true)
             .style(Style::default().gray());
-        let next_items = FieldData::collect_height(next_items, below_area.height as usize, false)
+        let next_items = ExternalTextData::collect_height(next_items, below_area.height as usize, false)
             .style(Style::default().gray());
 
         let above_area = {
@@ -594,7 +594,7 @@ where
         );
 
         let selected_record = self.diff_visual.visualise(
-            |index| log.get_value_record(&field, index).map(FieldData::parse),
+            |index| log.get_value_record(&field, index).map(ExternalTextData::parse),
             selected_index
         );
 
@@ -743,44 +743,60 @@ where
         scroll_state: &mut (ScrollbarState, ScrollbarState)
     ) {
         let line_count = text.lines().count();
-        let count_width = line_count.ilog10().max(2) as usize;
+        let count_width = (1+line_count).ilog10().max(2) as usize;
     
         let line_style = Style::default().gray();
-        let sep_style = Style::default().gray();
         let text_style = Style::default().white();
+        let scroll_style = Style::default().white();
     
-        let content: Vec<_> = text
-            .lines()
-            .enumerate()
-            .map(|(index, line)| Line::from(vec![
-                Span::styled(format!("{:0count_width$}", index + 1), line_style),
-                Span::styled("| ", sep_style),
-                Span::styled(line, text_style)
-            ]))
+        let content: Text = ExternalTextData::parse(text.as_str()).style(text_style);
+        let lineno_text: Text = (0..content.height())
+            .map(|index| {
+                Line::from(format!("{:0count_width$}", index + 1),).style(line_style)
+            })
             .collect();
+
+        let (number_area, content_area) = {
+            let layout = Layout::horizontal(vec![
+                Constraint::Length(count_width as u16),
+                Constraint::Length(2),
+                Constraint::Fill(1)
+            ]).split(area);
+
+            (layout[0], layout[2])
+        };
+
+        scroll_state.0 = scroll_state.0
+            .content_length(content.height())
+            .viewport_content_length(content_area.as_size().height as usize);
+        scroll_state.1 = scroll_state.1
+            .content_length(content.width())
+            .viewport_content_length(content_area.as_size().width as usize);
+
+        frame.render_widget(
+            Paragraph::new(lineno_text).scroll((
+                scroll_state.0.get_position() as u16,
+                0,
+            )),
+            number_area
+        );
     
         frame.render_widget(
             Paragraph::new(content).scroll((
                 scroll_state.0.get_position() as u16,
                 scroll_state.1.get_position() as u16,
             )),
-            area
+            content_area
         );
     
         frame.render_stateful_widget(
-            Scrollbar::new(ScrollbarOrientation::VerticalRight),
-            area.inner(Margin {
-                vertical: 1,
-                horizontal: 0,
-            }),
+            Scrollbar::new(ScrollbarOrientation::VerticalRight).style(scroll_style),
+            area.inner(Margin::new(0,1)),
             &mut scroll_state.0
         );
         frame.render_stateful_widget(
-            Scrollbar::new(ScrollbarOrientation::HorizontalBottom),
-            area.inner(Margin {
-                vertical: 0,
-                horizontal: 1,
-            }),
+            Scrollbar::new(ScrollbarOrientation::HorizontalBottom).style(scroll_style),
+            area,
             &mut scroll_state.1
         );
     }

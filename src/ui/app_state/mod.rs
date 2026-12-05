@@ -195,14 +195,36 @@ where
                 ),
                 Err(_) => (self, None)
             },
+            AppMessage::ScrollInput(arrow_message) => {
+                let mut new_scroll = self.scroll_input.clone();
+                arrow_message.scroll(&mut new_scroll);
+
+                (Self {
+                    scroll_input: new_scroll,
+                    ..self
+                }, None)
+            },
+            AppMessage::ScrollParser(arrow_message) => {
+                let mut new_scroll = self.scroll_parser.clone();
+                arrow_message.scroll(&mut new_scroll);
+
+                (Self {
+                    scroll_parser: new_scroll,
+                    ..self
+                }, None)
+            },
             AppMessage::Move(arrow_message) => {
                 let response = match self.focused_element {
                     AppElement::ExampleCollection => Some(AppMessage::SelectExample(arrow_message.select_message())),
                     AppElement::SolverCollection => Some(AppMessage::SelectSolver(arrow_message.select_message())),
                     AppElement::MainTabSelector => Some(AppMessage::FocusTab(arrow_message.select_message())),
-                    AppElement::MainView => match arrow_message.horizontal() {
-                        true => Some(AppMessage::SelectHistoryField(arrow_message.select_message())),
-                        false => Some(AppMessage::SelectHistoryFieldData(arrow_message.select_message())),
+                    AppElement::MainView => match self.active_tab {
+                        MainViewTab::InputView => Some(AppMessage::ScrollInput(arrow_message)),
+                        MainViewTab::ParserView => Some(AppMessage::ScrollParser(arrow_message)),
+                        MainViewTab::RunnerView => match arrow_message.horizontal() {
+                            true => Some(AppMessage::SelectHistoryField(arrow_message.select_message())),
+                            false => Some(AppMessage::SelectHistoryFieldData(arrow_message.select_message())),
+                        }
                     }
                 };
 

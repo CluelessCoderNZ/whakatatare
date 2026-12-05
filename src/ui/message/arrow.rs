@@ -1,3 +1,4 @@
+use ratatui::widgets::ScrollbarState;
 use crate::ui::app_element::AppElement;
 use crate::ui::message::select::SelectMessage;
 use strum::EnumIter;
@@ -15,6 +16,15 @@ impl ArrowMessage {
         match self {
             ArrowMessage::Down | ArrowMessage::Right => SelectMessage::Next,
             ArrowMessage::Up | ArrowMessage::Left => SelectMessage::Previous
+        }
+    }
+
+    pub(crate) fn scroll(&self, scroll: &mut (ScrollbarState, ScrollbarState)) {
+        match self {
+            ArrowMessage::Up => scroll.0.prev(),
+            ArrowMessage::Down => scroll.0.next(),
+            ArrowMessage::Left => scroll.1.prev(),
+            ArrowMessage::Right => scroll.1.next(),
         }
     }
 

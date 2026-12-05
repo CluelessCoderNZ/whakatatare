@@ -1,6 +1,7 @@
 use std::borrow::Borrow;
 use std::ops::{Add, Sub};
 
+#[derive(Clone)]
 pub enum SelectMessage<T: PartialEq + Clone> {
     Next,
     Previous,

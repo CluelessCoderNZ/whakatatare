@@ -9,11 +9,12 @@ use std::fmt::{Debug, Display};
 use std::sync::Arc;
 use anyhow::Context;
 use itertools::Itertools;
-use tracing::{debug, info, info_span};
+use tracing::{debug, error, event, info, info_span, warn};
+use tracing_core::Level;
 pub use solution::Solution;
 use crate::history::{HistoryLog, HistoryLogConfig};
 pub use crate::problem::example::NamedExample;
-use crate::ui;
+use crate::{enable_logger, ui};
 
 pub struct Problem<Input, Output, ExampleInput = &'static str>
 {
@@ -170,10 +171,18 @@ where
 
         let executor = Box::new(move || {
             let start_time = std::time::Instant::now();
-            let (result, history) = HistoryLog::collect_history(
-                history_config,
-                || solver.solve(input.clone())
-            );
+
+            let (result, history) = match history_config {
+                Some(config) => {
+                    let (result, history) = HistoryLog::collect_history(
+                        config,
+                        || solver.solve(input.clone())
+                    );
+
+                    (result, Some(history))
+                },
+                None => (solver.solve(input.clone()), None)
+            };
             let duration = start_time.elapsed();
 
             RunResult {
@@ -219,7 +228,13 @@ where
                 example.name.clone(),
                 None
             )?;
-            info!("{:?}", result);
+
+            match (result.success(), result.expected.is_some()) {
+                (true, true) => info!("{:?}", result),
+                (true, false) => warn!("{:?}", result),
+                _ => error!("{:?}", result)
+            }
+
             if let Some(history) = result.history.as_ref() {
                 debug!("{:#?}", history)
             }
@@ -255,7 +270,13 @@ where
                 example.name.clone(),
                 None
             ).expect("Invalid solver name");
-            info!("{:?}", result);
+
+            match (result.success(), result.expected.is_some()) {
+                (true, true) => info!("{:?}", result),
+                (true, false) => warn!("{:?}", result),
+                _ => error!("{:?}", result)
+            }
+
             assert!(result.success());
 
             results.push(result)
@@ -265,6 +286,8 @@ where
     }
 
     pub fn solve(&self) -> Vec<RunResult<Output>> {
+        enable_logger();
+
         let mut results = vec![];
 
         for solver_name in self.get_solution_names() {
@@ -276,6 +299,8 @@ where
     }
 
     pub fn test(&self) -> Vec<RunResult<Output>> {
+        enable_logger();
+
         let mut results = vec![];
 
         for solver_name in self.get_solution_names() {

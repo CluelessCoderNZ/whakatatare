@@ -326,20 +326,20 @@ impl Drop for HistoryLogFilterLayer {
 }
 
 impl HistoryLog {
-    pub fn collect_history<F, O>(config: Option<HistoryLogConfig>, func: F) -> (O, Option<HistoryLog>)
+    pub fn collect_history<F, O>(config: HistoryLogConfig, func: F) -> (O, HistoryLog)
         where F: FnOnce() -> O
     {
         let (dispatch, log_ref) = match config {
-            Some(HistoryLogConfig::CaptureAllFields) => {
+            HistoryLogConfig::CaptureAllFields => {
                 let history_layer = HistoryLogRecordLayer::new(HistoryLogConfig::CaptureAllFields);
                 let log_ref = history_layer.log.clone();
 
                 (
                     Dispatch::new(tracing_subscriber::registry().with(history_layer)),
-                    Some(log_ref)
+                    log_ref
                 )
             },
-            Some(config) => {
+            config => {
                 let history_layer = HistoryLogRecordLayer::new(config.clone());
                 let history_filter = HistoryLogFilterLayer::new(config);
                 let log_ref = history_layer.log.clone();
@@ -349,10 +349,9 @@ impl HistoryLog {
                         tracing_subscriber::registry()
                         .with(history_layer.with_filter(history_filter))
                     ),
-                    Some(log_ref)
+                    log_ref
                 )
-            },
-            None => (Dispatch::none(), None)
+            }
         };
 
         let output = tracing::dispatcher::with_default(&dispatch, func);
@@ -360,12 +359,10 @@ impl HistoryLog {
         // We want to drop the history log reference
         drop(dispatch);
 
-        let history = log_ref.map(|log_ref| {
-            Arc::try_unwrap(log_ref)
-                .expect("Multiple remaining reference to history log")
-                .into_inner()
-                .expect("Mutex was locked during deconstruction")
-        });
+        let history = Arc::try_unwrap(log_ref)
+            .expect("Multiple remaining reference to history log")
+            .into_inner()
+            .expect("Mutex was locked during deconstruction");
 
         (output, history)
     }

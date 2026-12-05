@@ -68,20 +68,27 @@ fn main() {
 
     let max_input = 40;
 
-    let mut problem  = Problem::new("Fibonacci")
-        .solution(fib)
-        .solution(fast_fib)
-        .solution(test_grid);
+    let grid = Grid2D::new(100isize, 100isize, GridElement::On);
 
-    for i in 0..=max_input {
-        if i < max_input / 2 {
-            problem = problem.example(i, fast_fib(i));
-        } else {
+    let problem: Problem<String, u32, _> = Problem::new("Long Input")
+        .named_input("Input", format!("{}", grid));
 
-            problem = problem.input(i);
-        }
-    }
+    problem.interactive();
 
-
-    problem.interactive()
+    // let mut problem  = Problem::new("Fibonacci")
+    //     .solution(fib)
+    //     .solution(fast_fib)
+    //     .solution(test_grid);
+    //
+    // for i in 0..=max_input {
+    //     if i < max_input / 2 {
+    //         problem = problem.example(i, fast_fib(i));
+    //     } else {
+    //
+    //         problem = problem.input(i);
+    //     }
+    // }
+    //
+    //
+    // problem.interactive()
 }

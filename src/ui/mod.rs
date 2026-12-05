@@ -43,31 +43,33 @@ where
         while self.state.running() {
             terminal.draw(|frame| self.state.render(frame))?;
 
-            self.process_message(self.check_input()?);
+            for message in self.check_input()? {
+                self.process_message(message);
+            }
             self.state.poll();
         }
 
         Ok(())
     }
 
-    fn process_message(&mut self, message: Option<AppMessage>) {
-        let mut next_message = message;
+    fn process_message(&mut self, message: AppMessage) {
+        let mut next_message = Some(message);
         while let Some (message) = next_message.take() {
             (self.state, next_message) = self.state.clone().update(message);
         }
     }
 
-    fn check_input(&self) -> anyhow::Result<Option<AppMessage>> {
-        if !crossterm::event::poll(Duration::from_millis(100))? {
-            return Ok(None);
+    fn check_input(&self) -> anyhow::Result<Vec<AppMessage>> {
+        if !crossterm::event::poll(Duration::from_millis(50))? {
+            return Ok(vec![]);
         }
 
         let event = crossterm::event::read()?;
-        let message = match event {
-            Event::Key(key_event) => AppMessage::try_from(key_event).ok(),
-            _ => None
+        let messages = match event {
+            Event::Key(key_event) => AppMessage::from_key(key_event).collect(),
+            _ => vec![]
         };
 
-        Ok(message)
+        Ok(messages)
     }
 }

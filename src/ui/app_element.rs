@@ -5,7 +5,7 @@ pub enum AppElement {
     ExampleCollection,
     SolverCollection,
     MainTabSelector,
-    MainView,
+    MainView
 }
 
 impl AppElement {
