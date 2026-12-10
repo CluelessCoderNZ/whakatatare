@@ -27,7 +27,7 @@ pub trait Direction: IntoEnumIterator + Debug {
     fn reverse(&self) -> Self;
 }
 
-#[derive(Debug, EnumIter)]
+#[derive(Debug, EnumIter, PartialEq, Eq, Hash, Clone, Copy)]
 pub enum CardinalDirection {
     N,
     E,
@@ -84,7 +84,7 @@ impl Direction for CardinalDirection {
     }
 }
 
-#[derive(Debug, EnumIter)]
+#[derive(Debug, EnumIter, PartialEq, Eq, Hash, Clone, Copy)]
 pub enum OrdinalDirection {
     N,
     NE,
