@@ -1,10 +1,13 @@
 use std::any::type_name;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
 use std::fmt::{Debug, Display};
+use std::hash::Hash;
 use std::ops::Add;
 use std::str::FromStr;
 use anyhow::Context;
+use petgraph::prelude::EdgeRef;
+use petgraph::visit::{Data, GraphBase, GraphRef, IntoEdgeReferences, IntoEdges, IntoNeighbors, Visitable};
 use strum::IntoEnumIterator;
 use strum_macros::EnumIter;
 use crate::parser::InputParser;
@@ -19,7 +22,7 @@ pub type Rect = euclid::Rect<isize, GridUnit>;
 pub type SideOffsets = euclid::SideOffsets2D<isize, GridUnit>;
 
 
-pub trait Direction: IntoEnumIterator + Debug {
+pub trait Direction: IntoEnumIterator + Debug + Copy {
     fn delta(&self) -> Vector2D;
 
     fn rotate(&self) -> Self;
@@ -317,15 +320,6 @@ impl<'a, T: Display> Display for Grid2DHighlight<'a, T> {
     }
 }
 
-impl<T: Display> Grid2D<T> {
-    pub fn highlight(
-        &self,
-        points: Vec<(Point2D, String)>,
-    ) {
-
-    }
-}
-
 impl<T: PartialEq> Grid2D<T> {
     pub fn element_iter_filtered(
         &self,
@@ -352,6 +346,158 @@ impl<T: Clone> Grid2D<T> {
             height,
             elements: vec![fill; (width * height) as usize]
         }
+    }
+}
+
+pub struct Grid2DGraph<'a, T, D: Direction> {
+    grid: &'a Grid2D<T>,
+    pub _direction: PhantomData<D>
+}
+
+impl<'a, T, D: Direction> Copy for Grid2DGraph<'a, T, D> {}
+
+impl<'a, T, D: Direction> Clone for Grid2DGraph<'a, T, D> {
+    fn clone(&self) -> Self {
+        Self {
+            grid: self.grid,
+            _direction: PhantomData
+        }
+    }
+}
+
+impl<'a, T, D: Direction> Grid2DGraph<'a, T, D> {
+    pub fn new(grid: &'a Grid2D<T>) -> Self {
+        Self {
+            grid,
+            _direction: PhantomData
+        }
+    }
+}
+
+impl<'a, T, D: Direction>  GraphBase for Grid2DGraph<'a, T, D> {
+    type EdgeId = (Point2D, Point2D);
+    type NodeId = Point2D;
+}
+
+impl<'a, T, D: Direction> Data for Grid2DGraph<'a, T, D> {
+    type NodeWeight = ();
+    type EdgeWeight = usize;
+}
+
+impl<'a, T, D: Direction>  GraphRef for Grid2DGraph<'a, T, D> {}
+
+impl<'a, T, D: Direction>  IntoNeighbors for Grid2DGraph<'a, T, D> {
+    type Neighbors = std::vec::IntoIter<Point2D>;
+
+    fn neighbors(self, a: Self::NodeId) -> Self::Neighbors {
+        D::iter()
+            .map(move |dir| a + dir.delta())
+            .filter(|neighbour| self.grid.rect().contains(*neighbour))
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+}
+
+impl<'a, T, D: Direction>  Visitable for Grid2DGraph<'a, T, D> {
+    type Map = HashSet<Point2D>;
+
+    fn visit_map(self: &Self) -> Self::Map {
+        HashSet::default()
+    }
+
+    fn reset_map(self: &Self, map: &mut Self::Map) {
+        map.clear();
+    }
+}
+
+pub struct Grid2DGraphEdgeRef<'a, T>(
+    (Point2D, &'a T),
+    (Point2D, &'a T)
+);
+
+impl<'a, T> Grid2DGraphEdgeRef<'a, T> {
+    pub fn source_element(&self) -> &'a T {
+        self.0.1
+    }
+
+    pub fn target_element(&self) -> &'a T {
+        self.1.1
+    }
+}
+
+impl<'a, T> Clone for Grid2DGraphEdgeRef<'a, T> {
+    fn clone(&self) -> Self {
+        Self(self.0, self.1)
+    }
+}
+
+impl<'a, T> Copy for Grid2DGraphEdgeRef<'a, T> {}
+
+impl<'a, T> EdgeRef for Grid2DGraphEdgeRef<'a, T> {
+    type NodeId = Point2D;
+    type EdgeId = (Point2D, Point2D);
+    type Weight = usize;
+
+    fn source(&self) -> Self::NodeId {
+        self.0.0
+    }
+
+    fn target(&self) -> Self::NodeId {
+        self.1.0
+    }
+
+    fn weight(&self) -> &Self::Weight {
+        &1
+    }
+
+    fn id(&self) -> Self::EdgeId {
+        (self.source(), self.target())
+    }
+}
+
+impl<'a, T, D: Direction> IntoEdgeReferences for Grid2DGraph<'a, T, D> {
+    type EdgeRef = Grid2DGraphEdgeRef<'a, T>;
+    type EdgeReferences = std::vec::IntoIter<Grid2DGraphEdgeRef<'a, T>>;
+
+    fn edge_references(self) -> Self::EdgeReferences {
+        self.grid.point_iter()
+            .flat_map(move |point| {
+                let element = self.grid.get(point).unwrap();
+
+                self.grid.element_neighbours::<D>(point)
+                    .map(move |(edge_element, edge_point)| {
+                        Grid2DGraphEdgeRef(
+                            (point, element),
+                            (edge_point, edge_element)
+                        )
+                    })
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+}
+
+impl<'a, T, D: Direction>  IntoEdges for Grid2DGraph<'a, T, D> {
+    type Edges = std::vec::IntoIter<Grid2DGraphEdgeRef<'a, T>>;
+
+    fn edges(self, point: Self::NodeId) -> Self::Edges {
+        let element = self.grid.get(point).unwrap();
+
+        self.grid.element_neighbours::<D>(point)
+            .map(move |(edge_element, edge_point)| {
+                Grid2DGraphEdgeRef(
+                    (point, element),
+                    (edge_point, edge_element)
+                )
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+}
+
+impl<T> Grid2D<T> {
+    pub fn graph<D: Direction>(&self) -> Grid2DGraph<'_, T, D> {
+        Grid2DGraph::new(self)
     }
 }
 
@@ -423,6 +569,9 @@ where <T as FromStr>::Err: Debug
 
 #[cfg(test)]
 mod test {
+    use petgraph::algo::dijkstra;
+    use petgraph::prelude::EdgeRef;
+    use petgraph::visit::EdgeFiltered;
     use super::{CardinalDirection, Direction, Grid2DParser, InputParser, OrdinalDirection, Point2D};
 
     const TEST_GRID: &'static str ="..@@.@@@@.\n\
@@ -435,6 +584,11 @@ mod test {
                                     @.@@@.@@@@\n\
                                     .@@@@@@@@.\n\
                                     @.@.@@@.@.";
+
+    const TEST_GRID_PATH: &'static str ="....\n\
+                                         @@@.\n\
+                                         ....\n\
+                                         .@@@";
 
 
     #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -566,5 +720,40 @@ mod test {
         assert_eq!(neighbours.next(), Some(test_point + CardinalDirection::E.delta()));
         assert_eq!(neighbours.next(), Some(test_point + CardinalDirection::W.delta()));
         assert_eq!(neighbours.next(), None);
+    }
+
+    #[test]
+    fn test_grid_as_graph() {
+        let grid = Grid2DParser::<TestCell>::default().parse_input(TEST_GRID_PATH).unwrap();
+        let start = Point2D::new(0, 0);
+        let end = Point2D::new(0, 3);
+
+        let graph = EdgeFiltered::from_fn(
+            grid.graph::<CardinalDirection>(),
+            |edge| *edge.target_element() == TestCell::Off
+        );
+
+        let mut path = dijkstra(
+            &graph,
+            start,
+            Some(end),
+            |edge| *edge.weight()
+        );
+
+        assert_eq!(path.remove(&Point2D::new(0,0)), Some(0));
+        assert_eq!(path.remove(&Point2D::new(1,0)), Some(1));
+        assert_eq!(path.remove(&Point2D::new(2,0)), Some(2));
+        assert_eq!(path.remove(&Point2D::new(3,0)), Some(3));
+
+        assert_eq!(path.remove(&Point2D::new(3,1)), Some(4));
+
+        assert_eq!(path.remove(&Point2D::new(3,2)), Some(5));
+        assert_eq!(path.remove(&Point2D::new(2,2)), Some(6));
+        assert_eq!(path.remove(&Point2D::new(1,2)), Some(7));
+        assert_eq!(path.remove(&Point2D::new(0,2)), Some(8));
+
+        assert_eq!(path.remove(&Point2D::new(0,3)), Some(9));
+
+        assert_eq!(path.len(), 0);
     }
 }
